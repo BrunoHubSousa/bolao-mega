@@ -1,0 +1,1056 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Conferidor de Bolão - Mega da Virada</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            mega: {
+              DEFAULT: '#209869',
+              dark: '#167550',
+              light: '#e8f5ef',
+              accent: '#10b981',
+            },
+            gold: {
+              DEFAULT: '#f59e0b',
+              dark: '#d97706',
+              light: '#fef3c7',
+            },
+            bgpage: '#f4f6f8',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f6f8;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Hide number input arrows */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Lottery Ball Styling */
+    .ball-input {
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.08), 0 4px 10px rgba(0, 0, 0, 0.06);
+    }
+    .ball-input.filled {
+      background: linear-gradient(145deg, #27b37c, #1a835a);
+      color: #ffffff;
+      border-color: #167550;
+      box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.2), inset 0 4px 6px rgba(255, 255, 255, 0.25), 0 6px 14px rgba(32, 152, 105, 0.35);
+      transform: scale(1.04);
+    }
+    .ball-input.duplicate {
+      background: linear-gradient(145deg, #ef4444, #dc2626);
+      color: #ffffff;
+      border-color: #b91c1c;
+      animation: shake 0.35s ease-in-out;
+    }
+    .ball-input:focus {
+      outline: none;
+      transform: scale(1.08);
+      box-shadow: 0 0 0 3px rgba(32, 152, 105, 0.35), 0 8px 16px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Small Result Balls */
+    .ball-sm {
+      box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .ball-sm.hit-normal {
+      background: linear-gradient(145deg, #27b37c, #187a54);
+      color: white;
+      box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.2), 0 3px 8px rgba(32, 152, 105, 0.4);
+    }
+    .ball-sm.hit-prize {
+      background: linear-gradient(145deg, #fbbf24, #d97706);
+      color: #451a03;
+      box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.15), 0 3px 10px rgba(245, 158, 11, 0.5);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.3s ease-out forwards;
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Confetti Canvas Overlay -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 translate-y-4 pointer-events-none w-[92%] max-w-sm">
+    <div id="toast-inner" class="flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl text-white text-sm font-medium bg-slate-900">
+      <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+      <span id="toast-message">Mensagem aqui</span>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-mega text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center border border-white/25 shrink-0">
+          <i class="fa-solid fa-clover text-xl text-amber-300"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight tracking-tight">Conferidor de Bolão</h1>
+          <p class="text-[11px] sm:text-xs text-emerald-100 font-medium">Mega da Virada • Compartilhável</p>
+        </div>
+      </div>
+
+      <!-- Share Button in Header -->
+      <button onclick="copiarLinkCompartilhamento()" title="Copiar link com todas as apostas para o WhatsApp" class="bg-white/15 hover:bg-white/25 active:scale-95 transition-all text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl flex items-center gap-2 border border-white/25 shrink-0">
+        <i class="fa-brands fa-whatsapp text-base text-emerald-200"></i>
+        <span class="hidden sm:inline">Compartilhar</span>
+        <span class="sm:hidden">Enviar</span>
+      </button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-3xl mx-auto px-4 flex gap-2 pb-0">
+      <button id="tab-btn-conferir" onclick="mudarAba('conferir')" class="flex-1 py-2.5 text-sm font-bold border-b-[3px] border-amber-300 text-white transition-all flex items-center justify-center gap-2">
+        <i class="fa-solid fa-magnifying-glass-chart"></i>
+        <span>Conferir Sorteio</span>
+      </button>
+      <button id="tab-btn-apostas" onclick="mudarAba('apostas')" class="flex-1 py-2.5 text-sm font-semibold border-b-[3px] border-transparent text-emerald-100 hover:text-white transition-all flex items-center justify-center gap-2">
+        <i class="fa-solid fa-list-check"></i>
+        <span>Minhas Apostas</span>
+        <span id="badge-total-apostas" class="bg-white/20 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-3xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
+
+    <!-- ======================= TAB: CONFERIR ======================= -->
+    <section id="tab-conferir" class="space-y-5">
+
+      <!-- 1. Draw Input Card -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-mega inline-block"></span>
+              Resultado do Sorteio
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Digite as 6 dezenas sorteadas (01 a 60)</p>
+          </div>
+          <span id="status-sorteio" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">
+            0/6 preenchidas
+          </span>
+        </div>
+
+        <!-- 6 Lottery Balls Inputs -->
+        <div id="draw-balls-container" class="grid grid-cols-6 gap-2 sm:gap-3.5 max-w-md mx-auto my-5">
+          <input type="text" inputmode="numeric" maxlength="2" data-index="0" placeholder="--" class="ball-input w-full aspect-square rounded-full border-2 border-slate-200 bg-slate-50 text-center text-lg sm:text-2xl font-black text-slate-700" aria-label="1ª dezena" />
+          <input type="text" inputmode="numeric" maxlength="2" data-index="1" placeholder="--" class="ball-input w-full aspect-square rounded-full border-2 border-slate-200 bg-slate-50 text-center text-lg sm:text-2xl font-black text-slate-700" aria-label="2ª dezena" />
+          <input type="text" inputmode="numeric" maxlength="2" data-index="2" placeholder="--" class="ball-input w-full aspect-square rounded-full border-2 border-slate-200 bg-slate-50 text-center text-lg sm:text-2xl font-black text-slate-700" aria-label="3ª dezena" />
+          <input type="text" inputmode="numeric" maxlength="2" data-index="3" placeholder="--" class="ball-input w-full aspect-square rounded-full border-2 border-slate-200 bg-slate-50 text-center text-lg sm:text-2xl font-black text-slate-700" aria-label="4ª dezena" />
+          <input type="text" inputmode="numeric" maxlength="2" data-index="4" placeholder="--" class="ball-input w-full aspect-square rounded-full border-2 border-slate-200 bg-slate-50 text-center text-lg sm:text-2xl font-black text-slate-700" aria-label="5ª dezena" />
+          <input type="text" inputmode="numeric" maxlength="2" data-index="5" placeholder="--" class="ball-input w-full aspect-square rounded-full border-2 border-slate-200 bg-slate-50 text-center text-lg sm:text-2xl font-black text-slate-700" aria-label="6ª dezena" />
+        </div>
+
+        <!-- Warning for invalid/duplicate numbers -->
+        <p id="draw-warning" class="hidden text-center text-xs font-semibold text-red-600 bg-red-50 border border-red-100 rounded-xl py-2 px-3 mb-4">
+          <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+          <span></span>
+        </p>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button onclick="conferirApostas(true)" class="bg-mega hover:bg-mega-dark active:scale-[0.98] transition-all text-white font-bold text-sm py-3 px-4 rounded-2xl shadow-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-check-double"></i>
+            Conferir Apostas
+          </button>
+          <button onclick="simularSorteio()" class="bg-amber-50 hover:bg-amber-100 active:scale-[0.98] transition-all text-amber-800 border border-amber-200 font-bold text-sm py-3 px-4 rounded-2xl flex items-center justify-center gap-2">
+            <i class="fa-solid fa-dice"></i>
+            Simular Sorteio
+          </button>
+          <button onclick="limparSorteio()" class="bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition-all text-slate-600 font-semibold text-sm py-3 px-4 rounded-2xl flex items-center justify-center gap-2">
+            <i class="fa-solid fa-eraser"></i>
+            Limpar
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Celebratory Banner (Hidden unless prize >= 4) -->
+      <div id="prize-banner" class="hidden rounded-3xl p-5 text-center shadow-lg border-2 border-amber-300 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-500 text-slate-900 animate-pop-in relative overflow-hidden">
+        <div class="relative z-10 flex flex-col items-center">
+          <span class="text-3xl mb-1" id="prize-banner-emoji">🏆🎉</span>
+          <h3 class="text-lg sm:text-xl font-black tracking-tight text-slate-900" id="prize-banner-title">
+            TEMOS BILHETE PREMIADO!
+          </h3>
+          <p class="text-sm font-bold text-amber-950 mt-1" id="prize-banner-subtitle">
+            Parabéns ao bolão!
+          </p>
+        </div>
+      </div>
+
+      <!-- 3. Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm col-span-2 sm:col-span-1 flex sm:flex-col items-center justify-between sm:justify-center text-center">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Conferidos</span>
+          <span id="stat-total" class="text-2xl font-black text-slate-800 sm:mt-1">0</span>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center" id="card-sena">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600 flex items-center gap-1">
+            <i class="fa-solid fa-crown"></i> Sena (6)
+          </span>
+          <span id="stat-sena" class="text-2xl font-black text-slate-800 mt-1">0</span>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center" id="card-quina">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Quina (5)</span>
+          <span id="stat-quina" class="text-2xl font-black text-slate-800 mt-1">0</span>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center" id="card-quadra">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600">Quadra (4)</span>
+          <span id="stat-quadra" class="text-2xl font-black text-slate-800 mt-1">0</span>
+        </div>
+        <div class="bg-mega-light rounded-2xl p-3.5 border border-emerald-200 shadow-sm flex flex-col items-center justify-center text-center">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-mega-dark">Melhor Jogo</span>
+          <span id="stat-best" class="text-2xl font-black text-mega-dark mt-1">0 <span class="text-xs font-bold">pts</span></span>
+        </div>
+      </div>
+
+      <!-- 4. Results List Section -->
+      <div class="space-y-3">
+        <!-- Quick Filters -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-slate-700">Lista de Apostas Conferidas</h3>
+          <div class="flex bg-slate-200/70 p-1 rounded-xl gap-1">
+            <button onclick="setFiltro('todos')" id="filter-todos" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition-all">
+              Todos
+            </button>
+            <button onclick="setFiltro('premiados')" id="filter-premiados" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">
+              Premiados (4+)
+            </button>
+            <button onclick="setFiltro('tres')" id="filter-tres" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">
+              3+ acertos
+            </button>
+          </div>
+        </div>
+
+        <!-- Empty State (if no bets registered) -->
+        <div id="empty-bets-state" class="hidden bg-white rounded-3xl p-8 text-center border border-dashed border-slate-300 space-y-4">
+          <div class="w-16 h-16 rounded-full bg-emerald-50 text-mega flex items-center justify-center mx-auto text-2xl">
+            <i class="fa-solid fa-ticket"></i>
+          </div>
+          <div>
+            <h4 class="font-extrabold text-slate-800 text-base">Nenhum jogo cadastrado ainda</h4>
+            <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
+              Adicione ou cole a lista de apostas do seu bolão na aba <strong>"Minhas Apostas"</strong> para começar a conferir os resultados.
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+            <button onclick="mudarAba('apostas')" class="bg-mega hover:bg-mega-dark text-white font-bold text-sm py-3 px-6 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2">
+              <i class="fa-solid fa-plus"></i>
+              Cadastrar Apostas
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Empty State -->
+        <div id="empty-filter-state" class="hidden bg-white rounded-3xl p-6 text-center border border-slate-200 text-slate-500 text-sm font-medium">
+          Nenhuma aposta encontrada para este filtro.
+        </div>
+
+        <!-- Bet Cards Container -->
+        <div id="results-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ======================= TAB: MINHAS APOSTAS ======================= -->
+    <section id="tab-apostas" class="hidden space-y-5">
+
+      <!-- Share Link Card -->
+      <div class="bg-gradient-to-br from-emerald-700 to-mega rounded-3xl p-5 text-white shadow-md">
+        <div class="flex items-start gap-3.5">
+          <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0 text-xl">
+            <i class="fa-solid fa-share-nodes"></i>
+          </div>
+          <div class="flex-1">
+            <h3 class="font-extrabold text-base leading-snug">Compartilhe com os Apostadores</h3>
+            <p class="text-xs text-emerald-100 mt-1 leading-relaxed">
+              O link gerado já leva <strong>todas as apostas cadastradas</strong> embutidas! Basta colar no grupo do WhatsApp para todos conferirem juntos.
+            </p>
+            <button onclick="copiarLinkCompartilhamento()" class="mt-3.5 w-full sm:w-auto bg-white text-mega-dark hover:bg-emerald-50 active:scale-[0.98] transition-all font-extrabold text-sm py-2.5 px-5 rounded-xl shadow-sm flex items-center justify-center gap-2">
+              <i class="fa-regular fa-copy"></i>
+              Copiar Link de Compartilhamento
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bulk Import Card -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-file-import text-mega"></i>
+            Importar Lista de Jogos
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Cole um jogo por linha. Aceita números separados por espaço, vírgula, hífen ou ponto.
+          </p>
+        </div>
+
+        <textarea id="bulk-input" rows="5" placeholder="Exemplo:&#10;04 12 23 35 48 59&#10;07, 15, 22, 33, 41, 56&#10;1-14-29-38-45-60" class="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-sm font-mono text-slate-700 focus:outline-none focus:ring-2 focus:ring-mega focus:bg-white transition-all"></textarea>
+
+        <div class="flex flex-wrap gap-2.5">
+          <button onclick="importarJogosTexto()" class="w-full bg-mega hover:bg-mega-dark active:scale-[0.98] transition-all text-white font-bold text-sm py-3 px-4 rounded-2xl shadow-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-upload"></i>
+            Importar Jogos
+          </button>
+        </div>
+      </div>
+
+      <!-- Add Single Bet Card -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-circle-plus text-mega"></i>
+          Adicionar Jogo Individual
+        </h3>
+        <div class="flex gap-2">
+          <input id="single-bet-input" type="text" placeholder="Ex: 05 18 27 34 49 60" class="flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-mono text-slate-700 focus:outline-none focus:ring-2 focus:ring-mega focus:bg-white" />
+          <button onclick="adicionarJogoIndividual()" class="bg-slate-800 hover:bg-slate-900 active:scale-[0.98] transition-all text-white font-bold text-sm px-5 rounded-2xl shrink-0">
+            Adicionar
+          </button>
+        </div>
+      </div>
+
+      <!-- Manage Saved Bets List -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-slate-800">
+            Apostas Salvas (<span id="manage-count">0</span>)
+          </h3>
+          <button onclick="limparTodasApostas()" id="btn-clear-all" class="text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl transition-all flex items-center gap-1.5">
+            <i class="fa-regular fa-trash-can"></i>
+            Limpar Tudo
+          </button>
+        </div>
+
+        <div id="manage-bets-list" class="divide-y divide-slate-100 max-h-96 overflow-y-auto pr-1"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-3xl w-full mx-auto px-4 py-6 text-center text-xs text-slate-400">
+    <p>Feito para facilitar a conferência de bolões entre amigos e familiares.</p>
+    <p class="mt-1">Confira sempre o resultado oficial no site das Loterias Caixa.</p>
+  </footer>
+
+  <!-- Confirm Clear Modal (No native confirm() used) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl p-6 max-w-xs w-full shadow-2xl text-center space-y-4 animate-pop-in">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto text-xl">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <div>
+        <h4 class="font-extrabold text-slate-800 text-base">Apagar todas as apostas?</h4>
+        <p class="text-xs text-slate-500 mt-1">Essa ação removerá todos os jogos salvos neste dispositivo.</p>
+      </div>
+      <div class="flex gap-2.5">
+        <button onclick="fecharModalConfirmacao()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-2.5 rounded-xl transition-all">
+          Cancelar
+        </button>
+        <button onclick="confirmarLimparTodasApostas()" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold text-sm py-2.5 rounded-xl transition-all">
+          Sim, Apagar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & CONSTANTS
+    // =========================================================================
+    const STORAGE_KEY = 'bolao_mega_virada_apostas_v1';
+    let apostas = []; // Array of arrays: [[4, 12, 23, 35, 48, 59], ...]
+    let sorteioAtual = []; // Array of unique valid numbers 1..60
+    let filtroAtual = 'todos'; // 'todos' | 'premiados' | 'tres'
+    let confettiTriggeredFor = ''; // Prevent re-firing confetti for same draw
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      inicializarInputsSorteio();
+      carregarApostasIniciais();
+      atualizarInterfaceCompleta();
+    });
+
+    function inicializarInputsSorteio() {
+      const inputs = document.querySelectorAll('#draw-balls-container input');
+
+      inputs.forEach((input, idx) => {
+        input.addEventListener('input', (e) => {
+          // Keep only digits
+          let val = e.target.value.replace(/\D/g, '');
+          if (val.length > 2) val = val.slice(0, 2);
+
+          // Cap at 60 if 2 digits entered
+          if (val.length === 2) {
+            const num = parseInt(val, 10);
+            if (num > 60) {
+              val = '60';
+              mostrarToast('A Mega-Sena vai de 01 a 60.', 'warning');
+            } else if (num === 0) {
+              val = '01';
+              mostrarToast('A Mega-Sena começa no número 01.', 'warning');
+            }
+          }
+
+          e.target.value = val;
+
+          // Auto-advance to next ball when 2 digits are typed
+          if (val.length === 2 && idx < inputs.length - 1) {
+            inputs[idx + 1].focus();
+            inputs[idx + 1].select();
+          }
+
+          lerEConferirSorteio(false);
+        });
+
+        // Handle Backspace to go back to previous input
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && e.target.value === '' && idx > 0) {
+            inputs[idx - 1].focus();
+          }
+          if (e.key === 'Enter') {
+            conferirApostas(true);
+          }
+        });
+
+        // Pad single digit on blur (e.g., "4" -> "04")
+        input.addEventListener('blur', (e) => {
+          let val = e.target.value.replace(/\D/g, '');
+          if (val.length === 1) {
+            const num = parseInt(val, 10);
+            if (num >= 1 && num <= 9) {
+              e.target.value = String(num).padStart(2, '0');
+            } else {
+              e.target.value = '';
+            }
+            lerEConferirSorteio(false);
+          }
+        });
+
+        // Select text on focus for easy overwriting
+        input.addEventListener('focus', (e) => {
+          e.target.select();
+        });
+      });
+    }
+
+    // =========================================================================
+    // PERSISTENCE & URL HASH SHARING
+    // =========================================================================
+    function carregarApostasIniciais() {
+      // 1. Check URL hash first (#jogos=...)
+      const hash = window.location.hash;
+      if (hash && hash.includes('jogos=')) {
+        try {
+          const encoded = hash.split('jogos=')[1].split('&')[0];
+          const decodedStr = atob(decodeURIComponent(encoded));
+          const parsed = decodedStr
+            .split('|')
+            .map(row => row.split(',').map(n => parseInt(n, 10)).filter(n => n >= 1 && n <= 60))
+            .filter(arr => arr.length >= 6);
+
+          if (parsed.length > 0) {
+            apostas = parsed;
+            salvarNoLocalStorage();
+            mostrarToast(`${apostas.length} apostas carregadas do link!`, 'success');
+            return;
+          }
+        } catch (err) {
+          console.error('Erro ao ler jogos da URL:', err);
+        }
+      }
+
+      // 2. Fallback to localStorage
+      try {
+        const salvo = localStorage.getItem(STORAGE_KEY);
+        if (salvo) {
+          const parsed = JSON.parse(salvo);
+          if (Array.isArray(parsed)) {
+            apostas = parsed;
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao ler localStorage:', err);
+      }
+    }
+
+    function salvarNoLocalStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(apostas));
+      } catch (err) {
+        console.error('Erro ao salvar no localStorage:', err);
+      }
+    }
+
+    function copiarLinkCompartilhamento() {
+      if (apostas.length === 0) {
+        mostrarToast('Cadastre pelo menos 1 jogo antes de compartilhar.', 'warning');
+        return;
+      }
+
+      try {
+        // Compact format: "4,12,23,35,48,59|7,15,22,33,41,56" -> Base64
+        const compact = apostas.map(j => j.join(',')).join('|');
+        const encoded = encodeURIComponent(btoa(compact));
+        const baseUrl = window.location.href.split('#')[0];
+        const shareUrl = `${baseUrl}#jogos=${encoded}`;
+
+        // Update current URL hash quietly
+        history.replaceState(null, null, `#jogos=${encoded}`);
+
+        // Copy using execCommand (iframe-safe)
+        const tempInput = document.createElement('textarea');
+        tempInput.value = shareUrl;
+        tempInput.style.position = 'fixed';
+        tempInput.style.left = '-9999px';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+
+        mostrarToast(`Link copiado com ${apostas.length} apostas! Cole no WhatsApp.`, 'success');
+      } catch (err) {
+        console.error(err);
+        mostrarToast('Não foi possível copiar o link.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // DRAW LOGIC
+    // =========================================================================
+    function lerEConferirSorteio(isManualClick = false) {
+      const inputs = document.querySelectorAll('#draw-balls-container input');
+      const valores = [];
+      const contagem = {};
+      let temDuplicado = false;
+
+      inputs.forEach(input => {
+        input.classList.remove('filled', 'duplicate');
+        const raw = input.value.replace(/\D/g, '');
+        if (raw.length > 0) {
+          const num = parseInt(raw, 10);
+          if (num >= 1 && num <= 60) {
+            valores.push({ num, input });
+            contagem[num] = (contagem[num] || 0) + 1;
+          }
+        }
+      });
+
+      const unicos = new Set();
+      valores.forEach(item => {
+        if (contagem[item.num] > 1) {
+          item.input.classList.add('duplicate');
+          temDuplicado = true;
+        } else {
+          item.input.classList.add('filled');
+          unicos.add(item.num);
+        }
+      });
+
+      sorteioAtual = Array.from(unicos).sort((a, b) => a - b);
+
+      // Update status badge
+      const statusEl = document.getElementById('status-sorteio');
+      statusEl.textContent = `${sorteioAtual.length}/6 preenchidas`;
+      if (sorteioAtual.length === 6 && !temDuplicado) {
+        statusEl.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-mega-dark';
+      } else {
+        statusEl.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
+      }
+
+      // Show warning if duplicates
+      const warnEl = document.getElementById('draw-warning');
+      if (temDuplicado) {
+        warnEl.querySelector('span').textContent = 'Há números repetidos no sorteio. Corrija as bolas em vermelho.';
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
+      }
+
+      renderizarResultados(isManualClick);
+    }
+
+    function conferirApostas(isManualClick) {
+      lerEConferirSorteio(isManualClick);
+      if (isManualClick) {
+        if (apostas.length === 0) {
+          mostrarToast('Cadastre apostas na aba "Minhas Apostas".', 'warning');
+          return;
+        }
+        if (sorteioAtual.length === 0) {
+          mostrarToast('Digite as dezenas sorteadas primeiro.', 'warning');
+          return;
+        }
+        mostrarToast('Apostas conferidas com sucesso!', 'success');
+      }
+    }
+
+    function simularSorteio() {
+      // Pick 6 random unique numbers (1..60)
+      const numeros = [];
+      while (numeros.length < 6) {
+        const n = Math.floor(Math.random() * 60) + 1;
+        if (!numeros.includes(n)) numeros.push(n);
+      }
+      numeros.sort((a, b) => a - b);
+
+      const inputs = document.querySelectorAll('#draw-balls-container input');
+      inputs.forEach((input, i) => {
+        input.value = String(numeros[i]).padStart(2, '0');
+      });
+
+      confettiTriggeredFor = '';
+      lerEConferirSorteio(true);
+      mostrarToast('Sorteio simulado gerado!', 'success');
+    }
+
+    function limparSorteio() {
+      const inputs = document.querySelectorAll('#draw-balls-container input');
+      inputs.forEach(input => {
+        input.value = '';
+        input.classList.remove('filled', 'duplicate');
+      });
+      sorteioAtual = [];
+      confettiTriggeredFor = '';
+      document.getElementById('draw-warning').classList.add('hidden');
+      document.getElementById('status-sorteio').textContent = '0/6 preenchidas';
+      document.getElementById('status-sorteio').className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500';
+      inputs[0].focus();
+      renderizarResultados(false);
+    }
+
+    // =========================================================================
+    // RENDER RESULTS & SUMMARY
+    // =========================================================================
+    function setFiltro(novoFiltro) {
+      filtroAtual = novoFiltro;
+      ['todos', 'premiados', 'tres'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (f === novoFiltro) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition-all';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+        }
+      });
+      renderizarResultados(false);
+    }
+
+    function renderizarResultados(forceConfetti) {
+      const listEl = document.getElementById('results-list');
+      const emptyBetsEl = document.getElementById('empty-bets-state');
+      const emptyFilterEl = document.getElementById('empty-filter-state');
+      const bannerEl = document.getElementById('prize-banner');
+
+      listEl.innerHTML = '';
+
+      // Update global count badges
+      document.getElementById('badge-total-apostas').textContent = apostas.length;
+      document.getElementById('stat-total').textContent = apostas.length;
+
+      if (apostas.length === 0) {
+        emptyBetsEl.classList.remove('hidden');
+        emptyFilterEl.classList.add('hidden');
+        bannerEl.classList.add('hidden');
+        document.getElementById('stat-sena').textContent = '0';
+        document.getElementById('stat-quina').textContent = '0';
+        document.getElementById('stat-quadra').textContent = '0';
+        document.getElementById('stat-best').innerHTML = '0 <span class="text-xs font-bold">pts</span>';
+        return;
+      }
+
+      emptyBetsEl.classList.add('hidden');
+
+      const sorteioSet = new Set(sorteioAtual);
+      let senaCount = 0;
+      let quinaCount = 0;
+      let quadraCount = 0;
+      let melhorAcerto = 0;
+
+      // Score all bets
+      const conferidos = apostas.map((dezenas, idx) => {
+        const acertos = dezenas.filter(n => sorteioSet.has(n)).length;
+        if (acertos === 6) senaCount++;
+        if (acertos === 5) quinaCount++;
+        if (acertos === 4) quadraCount++;
+        if (acertos > melhorAcerto) melhorAcerto = acertos;
+        return { numeroJogo: idx + 1, dezenas, acertos };
+      });
+
+      // Update Summary Cards
+      document.getElementById('stat-sena').textContent = senaCount;
+      document.getElementById('stat-quina').textContent = quinaCount;
+      document.getElementById('stat-quadra').textContent = quadraCount;
+      document.getElementById('stat-best').innerHTML = `${melhorAcerto} <span class="text-xs font-bold">${melhorAcerto === 1 ? 'pt' : 'pts'}</span>`;
+
+      // Celebratory Banner & Confetti
+      if (senaCount > 0 || quinaCount > 0 || quadraCount > 0) {
+        bannerEl.classList.remove('hidden');
+        const titleEl = document.getElementById('prize-banner-title');
+        const subEl = document.getElementById('prize-banner-subtitle');
+
+        if (senaCount > 0) {
+          titleEl.textContent = 'SENA!! VOCÊS ESTÃO MILIONÁRIOS!';
+          subEl.textContent = `${senaCount} jogo(s) acertou as 6 dezenas!`;
+        } else if (quinaCount > 0) {
+          titleEl.textContent = 'TEMOS QUINA NO BOLÃO!';
+          subEl.textContent = `${quinaCount} Quina(s)${quadraCount > 0 ? ` e ${quadraCount} Quadra(s)` : ''}!`;
+        } else {
+          titleEl.textContent = 'TEMOS QUADRA PREMIADA!';
+          subEl.textContent = `${quadraCount} jogo(s) fez 4 acertos!`;
+        }
+
+        const drawKey = sorteioAtual.join('-');
+        if (forceConfetti || (sorteioAtual.length === 6 && confettiTriggeredFor !== drawKey)) {
+          confettiTriggeredFor = drawKey;
+          dispararConfete();
+        }
+      } else {
+        bannerEl.classList.add('hidden');
+      }
+
+      // Sort by hits DESC, then original order ASC
+      conferidos.sort((a, b) => b.acertos - a.acertos || a.numeroJogo - b.numeroJogo);
+
+      // Apply filter
+      const filtrados = conferidos.filter(item => {
+        if (filtroAtual === 'premiados') return item.acertos >= 4;
+        if (filtroAtual === 'tres') return item.acertos >= 3;
+        return true;
+      });
+
+      if (filtrados.length === 0) {
+        emptyFilterEl.classList.remove('hidden');
+        return;
+      }
+      emptyFilterEl.classList.add('hidden');
+
+      // Render Bet Cards
+      filtrados.forEach(item => {
+        const isPrize = item.acertos >= 4;
+        let cardBorder = 'border-slate-200/80 bg-white';
+        let badgeHtml = `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">${item.acertos} ${item.acertos === 1 ? 'acerto' : 'acertos'}</span>`;
+
+        if (item.acertos === 6) {
+          cardBorder = 'border-amber-400 bg-amber-50/70 ring-2 ring-amber-300/60';
+          badgeHtml = `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500 text-white shadow-sm"><i class="fa-solid fa-crown mr-1"></i>6 acertos - SENA!</span>`;
+        } else if (item.acertos === 5) {
+          cardBorder = 'border-emerald-400 bg-emerald-50/60 ring-1 ring-emerald-300';
+          badgeHtml = `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-mega text-white shadow-sm"><i class="fa-solid fa-star mr-1"></i>5 acertos - QUINA!</span>`;
+        } else if (item.acertos === 4) {
+          cardBorder = 'border-amber-300 bg-amber-50/40';
+          badgeHtml = `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-400 text-amber-950 shadow-sm"><i class="fa-solid fa-award mr-1"></i>4 acertos - Quadra!</span>`;
+        } else if (item.acertos === 3) {
+          badgeHtml = `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-mega-dark">3 acertos</span>`;
+        } else if (item.acertos > 0) {
+          badgeHtml = `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">${item.acertos} ${item.acertos === 1 ? 'acerto' : 'acertos'}</span>`;
+        }
+
+        const bolasHtml = item.dezenas
+          .slice()
+          .sort((a, b) => a - b)
+          .map(num => {
+            const hit = sorteioSet.has(num);
+            const fmt = String(num).padStart(2, '0');
+            if (hit) {
+              return `<div class="ball-sm ${isPrize ? 'hit-prize' : 'hit-normal'} w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm sm:text-base font-black">${fmt}</div>`;
+            }
+            return `<div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm sm:text-base font-bold bg-slate-100 text-slate-400">${fmt}</div>`;
+          })
+          .join('');
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-4 border shadow-xs transition-all ${cardBorder}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Jogo ${String(item.numeroJogo).padStart(2, '0')}</span>
+            ${badgeHtml}
+          </div>
+          <div class="flex flex-wrap gap-2 justify-start sm:justify-start">
+            ${bolasHtml}
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // MANAGE BETS (IMPORT, ADD, REMOVE)
+    // =========================================================================
+    function extrairDezenasLinha(linha) {
+      // Split by space, comma, hyphen, dot, semicolon, tab
+      const partes = linha.split(/[\s,;\-\.\/]+/).filter(Boolean);
+      const validos = [];
+      partes.forEach(p => {
+        if (/^\d+$/.test(p)) {
+          const n = parseInt(p, 10);
+          if (n >= 1 && n <= 60 && !validos.includes(n)) {
+            validos.push(n);
+          }
+        }
+      });
+      return validos.sort((a, b) => a - b);
+    }
+
+    function importarJogosTexto() {
+      const textarea = document.getElementById('bulk-input');
+      const texto = textarea.value.trim();
+      if (!texto) {
+        mostrarToast('Cole pelo menos uma linha com números.', 'warning');
+        return;
+      }
+
+      const linhas = texto.split(/\r?\n/);
+      let adicionados = 0;
+
+      linhas.forEach(linha => {
+        const dezenas = extrairDezenasLinha(linha);
+        if (dezenas.length >= 6) {
+          apostas.push(dezenas.slice(0, 15)); // Support 6 to 15 numbers per bet
+          adicionados++;
+        }
+      });
+
+      if (adicionados > 0) {
+        salvarNoLocalStorage();
+        textarea.value = '';
+        atualizarInterfaceCompleta();
+        mostrarToast(`${adicionados} jogo(s) importado(s) com sucesso!`, 'success');
+      } else {
+        mostrarToast('Nenhum jogo válido encontrado (mín. 6 dezenas de 01 a 60).', 'error');
+      }
+    }
+
+    function adicionarJogoIndividual() {
+      const input = document.getElementById('single-bet-input');
+      const dezenas = extrairDezenasLinha(input.value);
+      if (dezenas.length < 6) {
+        mostrarToast('Digite pelo menos 6 dezenas válidas (01 a 60).', 'warning');
+        return;
+      }
+      apostas.push(dezenas.slice(0, 15));
+      salvarNoLocalStorage();
+      input.value = '';
+      atualizarInterfaceCompleta();
+      mostrarToast('Jogo adicionado à lista!', 'success');
+    }
+
+    function removerAposta(idx) {
+      apostas.splice(idx, 1);
+      salvarNoLocalStorage();
+      atualizarInterfaceCompleta();
+      mostrarToast('Jogo removido.', 'success');
+    }
+
+    function limparTodasApostas() {
+      if (apostas.length === 0) return;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function fecharModalConfirmacao() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmarLimparTodasApostas() {
+      apostas = [];
+      salvarNoLocalStorage();
+      history.replaceState(null, null, window.location.href.split('#')[0]);
+      fecharModalConfirmacao();
+      atualizarInterfaceCompleta();
+      mostrarToast('Todas as apostas foram apagadas.', 'success');
+    }
+
+    function renderizarListaGerenciamento() {
+      const container = document.getElementById('manage-bets-list');
+      document.getElementById('manage-count').textContent = apostas.length;
+      document.getElementById('btn-clear-all').style.display = apostas.length > 0 ? 'flex' : 'none';
+
+      if (apostas.length === 0) {
+        container.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">Nenhuma aposta cadastrada.</p>`;
+        return;
+      }
+
+      container.innerHTML = apostas.map((dezenas, idx) => {
+        const formatado = dezenas.map(n => String(n).padStart(2, '0')).join(' - ');
+        return `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-xs font-extrabold text-slate-400 w-14 shrink-0">Jogo ${String(idx + 1).padStart(2, '0')}</span>
+              <span class="text-sm font-mono font-bold text-slate-700 truncate">${formatado}</span>
+            </div>
+            <button onclick="removerAposta(${idx})" class="text-slate-400 hover:text-red-600 p-2 rounded-xl hover:bg-red-50 transition-all shrink-0" title="Remover jogo">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // UI HELPERS
+    // =========================================================================
+    function atualizarInterfaceCompleta() {
+      renderizarListaGerenciamento();
+      renderizarResultados(false);
+    }
+
+    function mudarAba(aba) {
+      const tabConferir = document.getElementById('tab-conferir');
+      const tabApostas = document.getElementById('tab-apostas');
+      const btnConferir = document.getElementById('tab-btn-conferir');
+      const btnApostas = document.getElementById('tab-btn-apostas');
+
+      if (aba === 'conferir') {
+        tabConferir.classList.remove('hidden');
+        tabApostas.classList.add('hidden');
+        btnConferir.className = 'flex-1 py-2.5 text-sm font-bold border-b-[3px] border-amber-300 text-white transition-all flex items-center justify-center gap-2';
+        btnApostas.className = 'flex-1 py-2.5 text-sm font-semibold border-b-[3px] border-transparent text-emerald-100 hover:text-white transition-all flex items-center justify-center gap-2';
+        renderizarResultados(false);
+      } else {
+        tabConferir.classList.add('hidden');
+        tabApostas.classList.remove('hidden');
+        btnApostas.className = 'flex-1 py-2.5 text-sm font-bold border-b-[3px] border-amber-300 text-white transition-all flex items-center justify-center gap-2';
+        btnConferir.className = 'flex-1 py-2.5 text-sm font-semibold border-b-[3px] border-transparent text-emerald-100 hover:text-white transition-all flex items-center justify-center gap-2';
+        renderizarListaGerenciamento();
+      }
+    }
+
+    let toastTimeout = null;
+    function mostrarToast(msg, tipo = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      const message = document.getElementById('toast-message');
+
+      message.textContent = msg;
+      if (tipo === 'success') {
+        icon.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+      } else if (tipo === 'warning') {
+        icon.className = 'fa-solid fa-triangle-exclamation text-amber-400 text-base';
+      } else {
+        icon.className = 'fa-solid fa-circle-xmark text-red-400 text-base';
+      }
+
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2800);
+    }
+
+    // =========================================================================
+    // LIGHTWEIGHT CANVAS CONFETTI
+    // =========================================================================
+    function dispararConfete() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const cores = ['#209869', '#10b981', '#f59e0b', '#fbbf24', '#ffffff', '#34d399'];
+      const particulas = Array.from({ length: 110 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height * 0.5 - 20,
+        w: Math.random() * 10 + 5,
+        h: Math.random() * 6 + 4,
+        cor: cores[Math.floor(Math.random() * cores.length)],
+        vx: (Math.random() - 0.5) * 4,
+        vy: Math.random() * 4 + 2.5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.15,
+      }));
+
+      let frames = 0;
+      function animar() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particulas.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.cor;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 180) {
+          requestAnimationFrame(animar);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      animar();
+    }
+  </script>
+</body>
+</html>
+```
